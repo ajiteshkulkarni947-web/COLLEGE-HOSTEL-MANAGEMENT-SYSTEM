@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Hostel Management</title>
+  <style>
+    :root {
+      --navy: #0f2942;
+      --navy-light: #1a3f66;
+      --accent: #2563eb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.3px; }
+    header .date { font-size: 0.9rem; opacity: 0.9; }
+
+    .container { max-width: 1120px; margin: 22px auto; padding: 0 16px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px 18px;
+      border-left: 4px solid var(--navy);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .stat-card.paid { border-left-color: var(--success); }
+    .stat-card.pending { border-left-color: var(--warning); }
+    .stat-card.rooms { border-left-color: var(--accent); }
+    .stat-card .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .stat-card .value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; color: var(--navy); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      background: #e2e8f0;
+      color: var(--navy);
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--navy); color: #fff; }
+
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+      display: none;
+    }
+    .panel.active { display: block; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    input, select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      outline: none;
+      background: #fff;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .controls input { flex: 1; min-width: 200px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field select { width: 100%; }
+
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-primary:hover { background: var(--navy-light); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-sm { padding: 5px 9px; font-size: 0.8rem; border-radius: 6px; margin-right: 4px; }
+    .btn-edit { background: #dbeafe; color: #1e40af; }
+    .btn-receipt { background: #dcfce7; color: #166534; }
+    .btn-del { background: #fee2e2; color: #991b1b; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { background: #f8fafc; color: var(--navy); font-weight: 700; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge.Paid { background: #dcfce7; color: #166534; }
+    .badge.Pending { background: #fef3c7; color: #92400e; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,41,66,0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; max-width: 440px; width: 100%;
+      padding: 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
+    .modal h2 { color: var(--navy); margin-bottom: 4px; font-size: 1.2rem; }
+    .modal .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+    .receipt-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 0.92rem; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #receiptModal, #receiptModal * { visibility: visible; }
+      #receiptModal { position: fixed; inset: 0; background: #fff; }
+      .modal-actions { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>College Hostel Management</h1>
+    <div class="date" id="liveDate"></div>
+  </header>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card">
+        <div class="label">Total Admitted</div>
+        <div class="value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card rooms">
+        <div class="label">Available Beds (of 60)</div>
+        <div class="value" id="statBeds">60</div>
+      </div>
+      <div class="stat-card paid">
+        <div class="label">Fees Paid</div>
+        <div class="value" id="statPaid">0</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="label">Pending Fees</div>
+        <div class="value" id="statPending">0</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabDir" onclick="switchTab('directory')">Student Directory</button>
+      <button class="tab-btn" id="tabForm" onclick="switchTab('form')">Admission Form</button>
+    </div>
+
+    <!-- Directory Panel -->
+    <div class="panel active" id="panelDirectory">
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="Search by Name, USN, or Room No..." oninput="renderTable()" />
+        <select id="filterRoom" onchange="renderTable()">
+          <option value="">All Room Types</option>
+          <option value="Single">Single</option>
+          <option value="Double">Double</option>
+          <option value="Triple">Triple</option>
+        </select>
+        <select id="filterStatus" onchange="renderTable()">
+          <option value="">All Fee Status</option>
+          <option value="Paid">Paid</option>
+          <option value="Pending">Pending</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>USN</th>
+              <th>Student Name</th>
+              <th>Branch / Sem</th>
+              <th>Room</th>
+              <th>Phone</th>
+              <th>Fee Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Form Panel -->
+    <div class="panel" id="panelForm">
+      <form id="admissionForm" onsubmit="saveStudent(event)">
+        <input type="hidden" id="editIndex" value="-1" />
+        <div class="form-grid">
+          <div class="field">
+            <label>Student Name *</label>
+            <input type="text" id="name" required placeholder="e.g. Rohan Patil" />
+          </div>
+          <div class="field">
+            <label>USN / Roll No *</label>
+            <input type="text" id="usn" required placeholder="e.g. 01FE24BCS101" />
+          </div>
+          <div class="field">
+            <label>Branch & Semester *</label>
+            <input type="text" id="branch" required placeholder="e.g. CSE - 4th Sem" />
+          </div>
+          <div class="field">
+            <label>Student Phone *</label>
+            <input type="tel" id="phone" required placeholder="e.g. 9876543210" />
+          </div>
+          <div class="field">
+            <label>Parent Phone *</label>
+            <input type="tel" id="parentPhone" required placeholder="e.g. 9876501234" />
+          </div>
+          <div class="field">
+            <label>Room Type *</label>
+            <select id="roomType" required>
+              <option value="Single">Single</option>
+              <option value="Double">Double</option>
+              <option value="Triple">Triple</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Room Number *</label>
+            <input type="text" id="roomNo" required placeholder="e.g. A-104" />
+          </div>
+          <div class="field">
+            <label>Fee Status *</label>
+            <select id="feeStatus" required>
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Admission Date *</label>
+            <input type="date" id="admissionDate" required />
+          </div>
+        </div>
+        <div style="margin-top: 18px; display: flex; gap: 10px;">
+          <button type="submit" class="btn btn-primary" id="submitBtn">Add Admission</button>
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">Clear</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div class="modal-backdrop" id="receiptModal">
+    <div class="modal">
+      <h2>College Hostel Management</h2>
+      <div class="sub">Official Admission Receipt</div>
+      <div id="receiptContent"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeReceipt()">Close</button>
+        <button class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_BEDS = 60;
+    const STORAGE_KEY = 'college_hostel_students_v1';
+
+    const sampleData = [
+      {
+        name: 'Aarav Kulkarni',
+        usn: '01FE24BCS101',
+        branch: 'CSE - 4th Sem',
+        phone: '9845011223',
+        parentPhone: '9845099887',
+        roomType: 'Double',
+        roomNo: 'A-102',
+        feeStatus: 'Paid',
+        admissionDate: '2026-12-10'
+      },
+      {
+        name: 'Sneha Desai',
+        usn: '01FE24BEC045',
+        branch: 'ECE - 4th Sem',
+        phone: '9900122334',
+        parentPhone: '9900188776',
+        roomType: 'Single',
+        roomNo: 'B-201',
+        feeStatus: 'Pending',
+        admissionDate: '2026-12-14'
+      },
+      {
+        name: 'Vikram Joshi',
+        usn: '01FE24BME018',
+        branch: 'ME - 3rd Sem',
+        phone: '9740055667',
+        parentPhone: '9740044332',
+        roomType: 'Triple',
+        roomNo: 'C-105',
+        feeStatus: 'Paid',
+        admissionDate: '2026-12-18'
+      }
+    ];
+
+    let students = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!students || !Array.isArray(students)) {
+      students = sampleData;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+    }
+
+    document.getElementById('liveDate').textContent = new Date().toLocaleDateString('en-IN', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+    document.getElementById('admissionDate').valueAsDate = new Date();
+
+    function switchTab(tab) {
+      document.getElementById('tabDir').classList.toggle('active', tab === 'directory');
+      document.getElementById('tabForm').classList.toggle('active', tab === 'form');
+      document.getElementById('panelDirectory').classList.toggle('active', tab === 'directory');
+      document.getElementById('panelForm').classList.toggle('active', tab === 'form');
+    }
+
+    function updateStats() {
+      const total = students.length;
+      const paid = students.filter(s => s.feeStatus === 'Paid').length;
+      const pending = total - paid;
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statBeds').textContent = Math.max(0, TOTAL_BEDS - total);
+      document.getElementById('statPaid').textContent = paid;
+      document.getElementById('statPending').textContent = pending;
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const rt = document.getElementById('filterRoom').value;
+      const fs = document.getElementById('filterStatus').value;
+      const tbody = document.getElementById('studentTableBody');
+      tbody.innerHTML = '';
+
+      students.forEach((s, idx) => {
+        const matchQ = s.name.toLowerCase().includes(q) || s.usn.toLowerCase().includes(q) || s.roomNo.toLowerCase().includes(q);
+        const matchRT = !rt || s.roomType === rt;
+        const matchFS = !fs || s.feeStatus === fs;
+        if (!matchQ || !matchRT || !matchFS) return;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${s.usn}</strong></td>
+          <td>${s.name}</td>
+          <td>${s.branch}</td>
+          <td>${s.roomNo} (${s.roomType})</td>
+          <td>${s.phone}</td>
+          <td><span class="badge ${s.feeStatus}">${s.feeStatus}</span></td>
+          <td>
+            <button class="btn btn-sm btn-edit" onclick="editStudent(${idx})">Edit</button>
+            <button class="btn btn-sm btn-receipt" onclick="openReceipt(${idx})">Receipt</button>
+            <button class="btn btn-sm btn-del" onclick="deleteStudent(${idx})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      updateStats();
+    }
+
+    function saveStudent(e) {
+      e.preventDefault();
+      const entry = {
+        name: document.getElementById('name').value.trim(),
+        usn: document.getElementById('usn').value.trim().toUpperCase(),
+        branch: document.getElementById('branch').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        parentPhone: document.getElementById('parentPhone').value.trim(),
+        roomType: document.getElementById('roomType').value,
+        roomNo: document.getElementById('roomNo').value.trim().toUpperCase(),
+        feeStatus: document.getElementById('feeStatus').value,
+        admissionDate: document.getElementById('admissionDate').value
+      };
+
+      const editIdx = parseInt(document.getElementById('editIndex').value, 10);
+      if (editIdx >= 0) {
+        students[editIdx] = entry;
+      } else {
+        students.unshift(entry);
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+      resetForm();
+      renderTable();
+      switchTab('directory');
+    }
+
+    function editStudent(idx) {
+      const s = students[idx];
+      document.getElementById('editIndex').value = idx;
+      document.getElementById('name').value = s.name;
+      document.getElementById('usn').value = s.usn;
+      document.getElementById('branch').value = s.branch;
+      document.getElementById('phone').value = s.phone;
+      document.getElementById('parentPhone').value = s.parentPhone;
+      document.getElementById('roomType').value = s.roomType;
+      document.getElementById('roomNo').value = s.roomNo;
+      document.getElementById('feeStatus').value = s.feeStatus;
+      document.getElementById('admissionDate').value = s.admissionDate;
+      document.getElementById('submitBtn').textContent = 'Update Admission';
+      switchTab('form');
+    }
+
+    function deleteStudent(idx) {
+      if (!confirm('Delete this student record?')) return;
+      students.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+      renderTable();
+    }
+
+    function resetForm() {
+      document.getElementById('admissionForm').reset();
+      document.getElementById('editIndex').value = '-1';
+      document.getElementById('submitBtn').textContent = 'Add Admission';
+      document.getElementById('admissionDate').valueAsDate = new Date();
+    }
+
+    function openReceipt(idx) {
+      const s = students[idx];
+      document.getElementById('receiptContent').innerHTML = `
+        <div class="receipt-row"><span>Student Name</span><strong>${s.name}</strong></div>
+        <div class="receipt-row"><span>USN / Roll No</span><strong>${s.usn}</strong></div>
+        <div class="receipt-row"><span>Branch & Sem</span><strong>${s.branch}</strong></div>
+        <div class="receipt-row"><span>Room</span><strong>${s.roomNo} (${s.roomType})</strong></div>
+        <div class="receipt-row"><span>Student Phone</span><strong>${s.phone}</strong></div>
+        <div class="receipt-row"><span>Parent Phone</span><strong>${s.parentPhone}</strong></div>
+        <div class="receipt-row"><span>Admission Date</span><strong>${s.admissionDate}</strong></div>
+        <div class="receipt-row"><span>Fee Status</span><strong>${s.feeStatus}</strong></div>
+      `;
+      document.getElementById('receiptModal').classList.add('open');
+    }
+
+    function closeReceipt() {
+      document.getElementById('receiptModal').classList.remove('open');
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
